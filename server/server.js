@@ -6,6 +6,7 @@ const authRouter = require('./routes/authRoutes');
 const bookingRouter = require('./routes/bookingRoutes');
 const parkingRouter = require('./routes/parkingRoutes');
 const paymentRouter = require('./routes/paymentRoutes');
+const ownerRouter = require('./routes/ownerRoutes');
 
 const app = express();
 const PORT = 3000;
@@ -28,6 +29,7 @@ app.use('/api/auth', authRouter);
 app.use('/api/booking', bookingRouter);
 app.use('/api/parking', parkingRouter);
 app.use('/api/payment', paymentRouter);
+app.use('/api/owner', ownerRouter);
 
 // Start server
 app.listen(PORT, () => {
