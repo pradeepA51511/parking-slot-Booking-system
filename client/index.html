@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Parking System</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; }
+        .card { margin-bottom: 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        .navbar { background: linear-gradient(90deg, #007bff, #0056b3); }
+        .btn-primary { background: #007bff; border: none; }
+        .btn-success { background: #28a745; border: none; }
+        .btn-danger { background: #dc3545; border: none; }
+        .parking-card { transition: transform 0.2s; }
+        .parking-card:hover { transform: scale(1.02); }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-dark">
+        <div class="container">
+            <a class="navbar-brand" href="#"><i class="fas fa-parking"></i> Smart Parking System</a>
+            <button class="btn btn-outline-light" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="alert alert-info" id="status" style="display:none;"></div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-primary text-white">
+                        <h5><i class="fas fa-user-plus"></i> Register</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <input type="text" class="form-control" id="regName" placeholder="Full Name">
+                        </div>
+                        <div class="mb-3">
+                            <input type="email" class="form-control" id="regEmail" placeholder="Email">
+                        </div>
+                        <div class="mb-3">
+                            <input type="password" class="form-control" id="regPassword" placeholder="Password">
+                        </div>
+                        <button class="btn btn-primary w-100" onclick="register()">Register</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-success text-white">
+                        <h5><i class="fas fa-sign-in-alt"></i> Login</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <input type="email" class="form-control" id="loginEmail" placeholder="Email">
+                        </div>
+                        <div class="mb-3">
+                            <input type="password" class="form-control" id="loginPassword" placeholder="Password">
+                        </div>
+                        <button class="btn btn-success w-100" onclick="login()">Login</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-info text-white">
+                <h5><i class="fas fa-map-marker-alt"></i> Available Parkings</h5>
+            </div>
+            <div class="card-body">
+                <button class="btn btn-info mb-3" onclick="loadParkings()">Refresh Parkings</button>
+                <div id="parkings" class="row"></div>
+            </div>
+        </div>
+
+        <div class="row">
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-warning text-dark">
+                        <h5><i class="fas fa-calendar-check"></i> Book Parking</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="mb-3">
+                            <select class="form-control" id="parkingSelect">
+                                <option value="">Select Parking</option>
+                            </select>
+                        </div>
+                        <button class="btn btn-warning w-100" onclick="bookParking()">Book Slot</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-md-6">
+                <div class="card">
+                    <div class="card-header bg-secondary text-white">
+                        <h5><i class="fas fa-list"></i> My Bookings</h5>
+                    </div>
+                    <div class="card-body">
+                        <button class="btn btn-secondary mb-3" onclick="loadBookings()">Load Bookings</button>
+                        <div id="bookings"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card">
+            <div class="card-header bg-danger text-white">
+                <h5><i class="fas fa-credit-card"></i> Process Payment</h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <select class="form-control mb-3" id="bookingSelect">
+                            <option value="">Select Booking</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <input type="number" class="form-control mb-3" id="amount" placeholder="Amount">
+                    </div>
+                </div>
+                <button class="btn btn-danger w-100" onclick="processPayment()">Process Payment</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
