@@ -18,7 +18,8 @@ app.use(cors());
 app.use(express.static('../client'));
 
 // Connect to MongoDB
-mongoose.connect('mongodb://127.0.0.1:27017/parking-system')
+const mongoURI = process.env.MONGO_URI || 'mongodb://127.0.0.1:27017/parking-system';
+mongoose.connect(mongoURI)
 .then(() => console.log("MongoDB connected"))
 .catch(err => console.log("MongoDB connection error:", err));
 
