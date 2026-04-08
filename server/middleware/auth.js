@@ -8,7 +8,7 @@ module.exports = function (req, res, next) {
   }
 
   try {
-    const decoded = jwt.verify(token.replace("Bearer ", ""), "secretkey");
+    const decoded = jwt.verify(token.replace("Bearer ", ""), process.env.JWT_SECRET || "secretkey");
     req.user = decoded;
     next();
   } catch (err) {
