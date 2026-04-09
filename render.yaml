@@ -1,0 +1,17 @@
+services:
+  - type: web
+    name: parkease-backend
+    env: node
+    branch: master
+    buildCommand: cd backend && npm install
+    startCommand: cd backend && npm start
+    envVars:
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+  - type: static
+    name: parkease-frontend
+    branch: master
+    buildCommand: cd frontend && npm install && npm run build
+    publishPath: frontend/dist
