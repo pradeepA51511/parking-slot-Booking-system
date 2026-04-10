@@ -6,7 +6,7 @@ import generateToken from '../utils/generateToken.js';
 const router = express.Router();
 
 router.post('/register', async (req, res) => {
-  const { name, email, password, phone, role } = req.body;
+  const { name, email, password, phone, role, vehicleType, vehicleNumber } = req.body;
 
   if (!name || !email || !password || !role) {
     return res.status(400).json({ message: 'Please provide all required fields' });
@@ -18,7 +18,15 @@ router.post('/register', async (req, res) => {
   }
 
   const hashedPassword = await bcrypt.hash(password, 10);
-  const user = await User.create({ name, email, password: hashedPassword, phone, role });
+  const user = await User.create({ 
+    name, 
+    email, 
+    password: hashedPassword, 
+    phone, 
+    role, 
+    vehicleType, 
+    vehicleNumber 
+  });
 
   res.status(201).json({
     token: generateToken(user._id, user.role),

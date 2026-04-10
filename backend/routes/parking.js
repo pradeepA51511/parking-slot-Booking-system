@@ -23,9 +23,9 @@ router.post('/', protect, async (req, res) => {
     return res.status(403).json({ message: 'Only owners can add parking' });
   }
 
-  const { name, address, location, type, totalSlots, pricePerHour, pricePerDay, contact, image } = req.body;
-  if (!name || !address || !location || !totalSlots || !pricePerHour || !pricePerDay) {
-    return res.status(400).json({ message: 'All fields are required' });
+  const { name, address, location, type, totalSlots, pricePerHour2W, pricePerHour4W, pricePerDay, contact, image } = req.body;
+  if (!name || !address || !location || !totalSlots || (!pricePerHour2W && !pricePerHour4W) || !pricePerDay) {
+    return res.status(400).json({ message: 'All fields are required including at least one price' });
   }
 
   const parking = await Parking.create({
@@ -36,7 +36,8 @@ router.post('/', protect, async (req, res) => {
     type,
     totalSlots,
     availableSlots: totalSlots,
-    pricePerHour,
+    pricePerHour2W,
+    pricePerHour4W,
     pricePerDay,
     contact,
     image

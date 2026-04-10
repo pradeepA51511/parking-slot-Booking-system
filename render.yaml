@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: parkease-backend
+    name: parking-system-backend
     env: node
     branch: master
     buildCommand: cd backend && npm install
@@ -11,7 +11,7 @@ services:
       - key: JWT_SECRET
         sync: false
   - type: static
-    name: parkease-frontend
+    name: parking-system-frontend
     branch: master
     buildCommand: cd frontend && npm install && npm run build
     publishPath: frontend/dist

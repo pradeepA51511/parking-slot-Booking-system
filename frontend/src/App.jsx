@@ -1,45 +1,47 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FaParking, FaSearch, FaUserCog, FaHome, FaTicketAlt, FaPlusCircle } from 'react-icons/fa';
+import { FaParking, FaSearch, FaUserCog, FaHome, FaTicketAlt, FaPlusCircle, FaQrcode, FaTimes, FaCheckCircle, FaShieldAlt, FaBolt, FaMapMarkedAlt, FaMapMarkerAlt, FaClock, FaIdCard, FaWallet } from 'react-icons/fa';
+import { QRCodeCanvas } from 'qrcode.react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
 
-const types = [
-  { id: 'garage', label: 'Garage' },
-  { id: 'mall', label: 'Mall' },
-  { id: 'building', label: 'Building' },
-  { id: 'street', label: 'Street' }
-];
-
-const getParkingImage = (type) => {
-  switch (type) {
-    case 'mall':
-      return 'https://images.unsplash.com/photo-1494526585095-c41746248156?auto=format&fit=crop&w=900&q=80';
-    case 'building':
-      return 'https://images.unsplash.com/photo-1529333166437-7750a6dd5a70?auto=format&fit=crop&w=900&q=80';
-    case 'street':
-      return 'https://images.unsplash.com/photo-1512453979798-5ea266f8880c?auto=format&fit=crop&w=900&q=80';
-    default:
-      return 'https://images.unsplash.com/photo-1511910849309-4d464ddf8c46?auto=format&fit=crop&w=900&q=80';
-  }
-};
-
 const fetchJson = async (endpoint, options = {}) => {
-  const response = await fetch(`${API_BASE}${endpoint}`, options);
-  const json = await response.json();
-  if (!response.ok) throw new Error(json.message || 'Request failed');
-  return json;
+  const res = await fetch(`${API_BASE}${endpoint}`, options);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.message || 'Something went wrong');
+  return data;
 };
 
 const App = () => {
   const [view, setView] = useState('home');
   const [parkings, setParkings] = useState([]);
-  const [search, setSearch] = useState('');
-  const [role, setRole] = useState('customer');
-  const [form, setForm] = useState({ name: '', email: '', password: '', phone: '', address: '', type: 'garage', totalSlots: 20, pricePerHour: 15, pricePerDay: 120, location: '', contact: '' });
-  const [auth, setAuth] = useState({ token: localStorage.getItem('parkease_token'), role: localStorage.getItem('parkease_role'), name: localStorage.getItem('parkease_name') });
-  const [message, setMessage] = useState(null);
   const [bookings, setBookings] = useState([]);
   const [myParkings, setMyParkings] = useState([]);
+  const [auth, setAuth] = useState({
+    token: localStorage.getItem('parking_system_token'),
+    role: localStorage.getItem('parking_system_role'),
+    name: localStorage.getItem('parking_system_name')
+  });
+  const [message, setMessage] = useState(null);
+  const [search, setSearch] = useState('');
+  const [role, setRole] = useState('customer');
+  const [authMode, setAuthMode] = useState('login');
+  const [theme, setTheme] = useState(localStorage.getItem('parking_system_theme') || 'light');
+  const [showTicket, setShowTicket] = useState(false);
+  const [currentTicket, setCurrentTicket] = useState(null);
+  const [showCheckout, setShowCheckout] = useState(false);
+  const [checkoutData, setCheckoutData] = useState(null);
+  const [paymentStep, setPaymentStep] = useState('summary'); // summary, online, processing, success
+  const [selectedPayment, setSelectedPayment] = useState('cash');
+  const [form, setForm] = useState({ 
+    name: '', email: '', password: '', phone: '+91 ', address: '', 
+    type: 'garage', totalSlots: 20, pricePerHour2W: 20, pricePerHour4W: 40, 
+    pricePerDay: 120, location: '', contact: '', vehicleType: '4W', vehicleNumber: '', image: '' 
+  });
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', theme);
+    localStorage.setItem('parking_system_theme', theme);
+  }, [theme]);
 
   useEffect(() => {
     loadParkings();
@@ -49,59 +51,50 @@ const App = () => {
     }
   }, [auth]);
 
-  const filteredParkings = useMemo(() => {
-    return parkings.filter((parking) => {
-      const query = search.toLowerCase();
-      return parking.name.toLowerCase().includes(query) || parking.location.toLowerCase().includes(query) || parking.address.toLowerCase().includes(query);
-    });
-  }, [parkings, search]);
-
-  const setStatus = (text, type = 'success') => {
-    setMessage({ text, type });
-    setTimeout(() => setMessage(null), 4500);
-  };
-
   const loadParkings = async () => {
     try {
       const data = await fetchJson('/parking');
       setParkings(data);
     } catch (error) {
-      setStatus(error.message, 'danger');
+      console.error(error);
     }
   };
 
   const loadBookings = async () => {
-    if (!auth.token) return;
     try {
-      const data = await fetchJson('/booking/me', { headers: { Authorization: `Bearer ${auth.token}` } });
+      const data = await fetchJson('/booking/my-bookings', { headers: { Authorization: `Bearer ${auth.token}` } });
       setBookings(data);
     } catch (error) {
-      setStatus(error.message, 'danger');
+      console.error(error);
     }
   };
 
   const loadMyParkings = async () => {
-    if (!auth.token) return;
     try {
       const data = await fetchJson('/parking/owner', { headers: { Authorization: `Bearer ${auth.token}` } });
       setMyParkings(data);
     } catch (error) {
-      setStatus(error.message, 'danger');
+      console.error(error);
     }
   };
 
+  const setStatus = (text, type = 'info') => {
+    setMessage({ text, type });
+    setTimeout(() => setMessage(null), 4000);
+  };
+
   const saveAuth = (token, role, name) => {
-    localStorage.setItem('parkease_token', token);
-    localStorage.setItem('parkease_role', role);
-    localStorage.setItem('parkease_name', name);
+    localStorage.setItem('parking_system_token', token);
+    localStorage.setItem('parking_system_role', role);
+    localStorage.setItem('parking_system_name', name);
     setAuth({ token, role, name });
     setView(role === 'owner' ? 'owner' : 'customer');
   };
 
   const logout = () => {
-    localStorage.removeItem('parkease_token');
-    localStorage.removeItem('parkease_role');
-    localStorage.removeItem('parkease_name');
+    localStorage.removeItem('parking_system_token');
+    localStorage.removeItem('parking_system_role');
+    localStorage.removeItem('parking_system_name');
     setAuth({ token: null, role: null, name: null });
     setView('home');
     setMessage({ text: 'Logged out successfully', type: 'info' });
@@ -109,339 +102,367 @@ const App = () => {
 
   const authSubmit = async (typeAction) => {
     try {
+      if (typeAction === 'register') {
+        if (!form.phone || form.phone.trim() === '' || form.phone === '+91 ') {
+          return setStatus('Please enter a valid phone number', 'warning');
+        }
+        if (role === 'customer' && !form.vehicleNumber) {
+          return setStatus('Vehicle number is required for customers', 'warning');
+        }
+      }
+
       const payload = {
         name: form.name,
         email: form.email,
         password: form.password,
         phone: form.phone,
-        address: form.address,
-        role
+        role,
+        vehicleType: form.vehicleType,
+        vehicleNumber: form.vehicleNumber,
+        address: form.address
       };
-      const url = typeAction === 'register' ? '/auth/register' : '/auth/login';
-      const method = typeAction === 'register' ? 'POST' : 'POST';
-      const body = typeAction === 'login' ? { email: form.email, password: form.password } : payload;
-      const data = await fetchJson(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-      saveAuth(data.token, data.user.role, data.user.name);
-      setStatus(`Welcome ${data.user.name}!`, 'success');
+
+      const data = await fetchJson(`/auth/${typeAction}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+      const roleToSave = data.user ? data.user.role : data.role;
+      const nameToSave = data.user ? data.user.name : data.name;
+      saveAuth(data.token, roleToSave, nameToSave);
+      setStatus(`${typeAction === 'login' ? 'Logged in' : 'Registered'} successfully`, 'success');
     } catch (error) {
       setStatus(error.message, 'danger');
     }
   };
 
-  const addParking = async () => {
+  const createParking = async () => {
     try {
-      const body = {
+      const payload = {
         name: form.name,
         address: form.address,
         location: form.location,
         type: form.type,
-        totalSlots: Number(form.totalSlots),
-        pricePerHour: Number(form.pricePerHour),
-        pricePerDay: Number(form.pricePerDay),
+        totalSlots: parseInt(form.totalSlots),
+        pricePerHour2W: parseInt(form.pricePerHour2W),
+        pricePerHour4W: parseInt(form.pricePerHour4W),
+        pricePerDay: parseInt(form.pricePerDay),
         contact: form.contact,
         image: form.image
       };
-      await fetchJson('/parking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` }, body: JSON.stringify(body) });
-      setStatus('Parking created successfully', 'success');
-      setForm((prev) => ({ ...prev, name: '', address: '', location: '', totalSlots: 20, pricePerHour: 15, pricePerDay: 120, contact: '', image: '' }));
+      await fetchJson('/parking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` }, body: JSON.stringify(payload) });
+      setStatus('Parking slot added successfully', 'success');
       loadMyParkings();
+      setView('owner');
     } catch (error) {
       setStatus(error.message, 'danger');
     }
   };
 
-  const bookParking = async (parkingId) => {
+  const bookParking = async (parkingId, selectedVehicleType) => {
     if (!auth.token || auth.role !== 'customer') {
       return setStatus('Please login as a customer to book', 'warning');
     }
     try {
-      await fetchJson('/booking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` }, body: JSON.stringify({ parkingId }) });
+      const data = await fetchJson('/booking', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` }, body: JSON.stringify({ parkingId, vehicleType: selectedVehicleType }) });
       setStatus('Booking complete. Enjoy your parking!', 'success');
       loadParkings();
       loadBookings();
+      setCurrentTicket(data.booking);
+      setShowTicket(true);
     } catch (error) {
       setStatus(error.message, 'danger');
     }
   };
 
-  const renderHeader = () => (
-    <header className="topbar">
-      <div className="brand">
-        <FaParking />
-        <div>
-          <strong>ParkEase</strong>
-          <span>Smart parking reservation</span>
+  const handleVacate = async (bookingId, paymentMethod = 'cash') => {
+    try {
+      setSelectedPayment(paymentMethod);
+      if (paymentMethod === 'online') {
+        setPaymentStep('processing');
+        await new Promise(r => setTimeout(r, 2000));
+        setPaymentStep('success');
+        await new Promise(r => setTimeout(r, 1500));
+      } else {
+        setPaymentStep('success');
+        await new Promise(r => setTimeout(r, 1500));
+      }
+      
+      await fetchJson(`/booking/${bookingId}/vacate`, { 
+        method: 'POST', 
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${auth.token}` },
+        body: JSON.stringify({ paymentMethod })
+      });
+      
+      setStatus('Checkout complete. Thank you!', 'success');
+      setShowCheckout(false);
+      loadParkings();
+      loadBookings();
+    } catch (error) {
+      setStatus(error.message, 'danger');
+      setPaymentStep('summary');
+    }
+  };
+
+  const openCheckout = (booking) => {
+    const entry = new Date(booking.startAt);
+    const exit = new Date();
+    const diffMs = exit - entry;
+    const hours = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60)));
+    const rate = booking.vehicleType === '2W' ? booking.parking?.pricePerHour2W : booking.parking?.pricePerHour4W;
+    
+    setCheckoutData({
+      bookingId: booking._id,
+      parkingName: booking.parking?.name,
+      entry,
+      exit,
+      hours,
+      rate,
+      total: hours * rate,
+      vehicleType: booking.vehicleType
+    });
+    setPaymentStep('summary');
+    setShowTicket(false);
+    setShowCheckout(true);
+  };
+
+  const CheckoutModal = () => {
+    if (!checkoutData) return null;
+    return (
+      <div className="modal-overlay">
+        <div className="checkout-card animate-in">
+          {paymentStep === 'summary' && (
+            <>
+              <div className="checkout-header"><h2>Checkout</h2><p>{checkoutData.parkingName}</p></div>
+              <div className="checkout-body">
+                <div className="bill-row"><span>Entry Time</span> <span>{checkoutData.entry.toLocaleTimeString()}</span></div>
+                <div className="bill-row"><span>Exit Time</span> <span>{checkoutData.exit.toLocaleTimeString()}</span></div>
+                <div className="bill-divider"></div>
+                <div className="bill-row"><span>Duration</span> <span>{checkoutData.hours} hr(s)</span></div>
+                <div className="bill-row"><span>Rate</span> <span>₹{checkoutData.rate}/hr</span></div>
+                <div className="bill-total"><span>Total Amount</span> <span>₹{checkoutData.total}</span></div>
+              </div>
+              <div className="checkout-footer">
+                <button className="outline full" onClick={() => handleVacate(checkoutData.bookingId, 'cash')}>Pay in Cash</button>
+                <button className="primary full" onClick={() => setPaymentStep('online')}>Pay Online</button>
+                <button className="text-btn" onClick={() => setShowCheckout(false)}>Cancel</button>
+              </div>
+            </>
+          )}
+          {paymentStep === 'online' && (
+            <div className="payment-gateway">
+              <h3>Secure Payment</h3>
+              <p>Amount: <strong>₹{checkoutData.total}</strong></p>
+              <div className="dummy-card-ui">
+                <div className="card-chip"></div>
+                <div className="card-number">•••• •••• •••• 1234</div>
+                <div className="card-info"><span>CUSTOMER</span> <span>12/28</span></div>
+              </div>
+              <button className="primary full" onClick={() => handleVacate(checkoutData.bookingId, 'online')}>Confirm & Pay</button>
+              <button className="text-btn" onClick={() => setPaymentStep('summary')}>Back</button>
+            </div>
+          )}
+          {paymentStep === 'processing' && (
+            <div className="processing-view"><div className="spinner"></div><h3>Processing...</h3></div>
+          )}
+          {paymentStep === 'success' && (
+            <div className="success-view">
+              <FaCheckCircle className="success-icon large" />
+              <h3>{selectedPayment === 'cash' ? 'Payment Confirmed!' : 'Payment Successful!'}</h3>
+              <p>Thank you. Visit again!</p>
+            </div>
+          )}
         </div>
       </div>
+    );
+  };
+
+  const BookingModal = ({ booking, onClose }) => {
+    if (!booking) return null;
+    const tokenId = `BK-${booking._id.slice(-6).toUpperCase()}`;
+    return (
+      <div className="modal-overlay" onClick={onClose}>
+        <div className="ticket-card animate-in" onClick={(e) => e.stopPropagation()}>
+          <button className="close-btn" onClick={onClose}><FaTimes /></button>
+          <div className="ticket-header"><FaCheckCircle className="success-icon" /><h2>Booking Success!</h2></div>
+          <div className="ticket-body">
+            <div className="qr-container"><QRCodeCanvas value={booking._id} size={180} /></div>
+            <div className="ticket-info">
+              <div className="info-item"><span>Token ID</span><strong>{tokenId}</strong></div>
+              <div className="info-item"><span>Vehicle</span><strong>{booking.vehicleType}</strong></div>
+            </div>
+          </div>
+          <div className="ticket-footer"><p>Scan at entrance</p></div>
+        </div>
+      </div>
+    );
+  };
+
+  const renderHeader = () => (
+    <header className="topbar">
+      <div className="brand"><FaParking /><div><strong>Parking Slot System</strong><span>Smart Reservation</span></div></div>
       <nav>
+        <button onClick={() => setTheme(theme === 'light' ? 'dark' : 'light')} className="theme-toggle">{theme === 'light' ? '🌙' : '☀️'}</button>
         <button onClick={() => setView('home')} className={view === 'home' ? 'active' : ''}>Home</button>
-        <button onClick={() => setView('discover')} className={view === 'discover' ? 'active' : ''}>Discover</button>
-        <button onClick={() => setView('explore')} className={view === 'explore' ? 'active' : ''}>Owners</button>
+        <button onClick={() => setView('discover')} className={view === 'discover' ? 'active' : ''}>Explore</button>
         {auth.token ? (
-          <button onClick={logout} className="outline">Sign out</button>
+          <>
+            <button onClick={() => setView(auth.role === 'owner' ? 'owner' : 'customer')} className={view === (auth.role === 'owner' ? 'owner' : 'customer') ? 'active' : ''}>Dashboard</button>
+            <button onClick={logout} className="outline">Logout</button>
+          </>
         ) : (
-          <button onClick={() => setView('auth')} className="primary">Get started</button>
+          <button onClick={() => { setAuthMode('login'); setView('auth'); }} className="primary small">Login</button>
         )}
       </nav>
     </header>
   );
 
+  const renderFooter = () => (
+    <footer className="app-footer">
+      <div className="footer-content">
+        <div className="footer-brand"><div className="brand"><FaParking /><strong>Parking Slot</strong></div><p>Premium smart parking solutions.</p></div>
+        <div className="footer-links">
+           <div className="link-group"><strong>Links</strong><button className="link-btn">Home</button><button className="link-btn">Contact</button></div>
+        </div>
+      </div>
+    </footer>
+  );
+
+  const filteredParkings = parkings.filter(p => p.name.toLowerCase().includes(search.toLowerCase()) || p.location.toLowerCase().includes(search.toLowerCase()));
+
   return (
     <div className="app-shell">
       {renderHeader()}
+      {showTicket && <BookingModal booking={currentTicket} onClose={() => setShowTicket(false)} />}
+      {showCheckout && <CheckoutModal />}
       <main>
         {message && <div className={`flash ${message.type}`}>{message.text}</div>}
-
+        
         {view === 'home' && (
-          <section className="hero-section">
-            <div className="hero-copy">
-              <span className="eyebrow">Reserve parking in seconds</span>
-              <h1>Smart parking for drivers and lot owners.</h1>
-              <p>Discover safe parking spaces, manage bookings, and grow your lot business with a beautiful, responsive dashboard.</p>
-              <div className="hero-actions">
-                <button onClick={() => setView('discover')} className="primary">Browse spaces</button>
-                <button onClick={() => setView('auth')} className="outline">Join as owner</button>
-              </div>
-            </div>
-            <div className="hero-preview">
-              <div className="preview-card">
-                <div className="preview-tag">Fast setup</div>
-                <h2>Find the best spaces near your route</h2>
-                <p>Search by location, compare hourly rates, and book instantly with secure checkout.</p>
-                <div className="stats-grid">
-                  <div><strong>120+</strong><span>Active spaces</span></div>
-                  <div><strong>98%</strong><span>Customer satisfaction</span></div>
+          <>
+            <section className="hero-section reveal">
+              <div className="hero-copy">
+                <h1>Smart parking for modern hubs.</h1>
+                <p>Reserve slots in seconds with digital tickets and seamless checkouts.</p>
+                <div className="hero-actions">
+                  <button onClick={() => setView('discover')} className="primary">Find a spot</button>
+                  <button onClick={() => { setRole('owner'); setAuthMode('register'); setView('auth'); }} className="outline">List your lot</button>
                 </div>
               </div>
-            </div>
-          </section>
+              <div className="hero-preview"><div className="preview-card"><h2>Efficient. Secure. Verified.</h2></div></div>
+            </section>
+            <section className="how-it-works reveal">
+              <h2 className="section-title">How It Works</h2>
+              <div className="steps-grid">
+                <div className="step-item"><div className="step-icon"><FaSearch /></div><h4>Search</h4><p>Find premium spots near you.</p></div>
+                <div className="step-item"><div className="step-icon"><FaTicketAlt /></div><h4>Book</h4><p>Get a digital QR ticket.</p></div>
+                <div className="step-item"><div className="step-icon"><FaCheckCircle /></div><h4>Park</h4><p>Scan and park with ease.</p></div>
+              </div>
+            </section>
+            <section className="features-grid reveal">
+              <div className="feature-card"><FaShieldAlt className="feature-icon" /><h3>Safe</h3><p>Verified monitored spots.</p></div>
+              <div className="feature-card"><FaBolt className="feature-icon" /><h3>Fast</h3><p>Instant digital booking.</p></div>
+              <div className="feature-card"><FaMapMarkedAlt className="feature-icon" /><h3>Local</h3><p>Top locations in India.</p></div>
+            </section>
+          </>
         )}
 
         {view === 'auth' && (
-          <section className="auth-panel">
-            <div className="card auth-card">
-              <div className="role-toggle">
-                <button className={role === 'customer' ? 'active' : ''} onClick={() => setRole('customer')}>Customer</button>
-                <button className={role === 'owner' ? 'active' : ''} onClick={() => setRole('owner')}>Owner</button>
+          <section className="auth-panel reveal">
+            <div className="auth-card">
+              <div className="role-toggle"><button className={role === 'customer' ? 'active' : ''} onClick={() => setRole('customer')}>Customer</button><button className={role === 'owner' ? 'active' : ''} onClick={() => setRole('owner')}>Owner</button></div>
+              <h2>{authMode === 'login' ? 'Welcome back' : 'Create account'}</h2>
+              <div className="form-grid">
+                {authMode === 'register' && <label>Name<input type="text" value={form.name} onChange={e => setForm({...form, name: e.target.value})} /></label>}
+                <label>Email<input type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} /></label>
+                <label>Password<input type="password" value={form.password} onChange={e => setForm({...form, password: e.target.value})} /></label>
+                {authMode === 'register' && <label>Phone<input type="text" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} /></label>}
               </div>
-              <div className="card-body">
-                <h2>{role === 'customer' ? 'Customer portal' : 'Owner dashboard'}</h2>
-                <p>Sign in or create an account to continue.</p>
-                <div className="form-grid">
-                  {role === 'owner' && (
-                    <label>
-                      Company name
-                      <input type="text" value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="Owner name" />
-                    </label>
-                  )}
-                  {role === 'customer' && (
-                    <label>
-                      Full name
-                      <input type="text" value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} placeholder="Your name" />
-                    </label>
-                  )}
-                  <label>
-                    Email address
-                    <input type="email" value={form.email} onChange={(e) => setForm((prev) => ({ ...prev, email: e.target.value }))} placeholder="hello@example.com" />
-                  </label>
-                  <label>
-                    Password
-                    <input type="password" value={form.password} onChange={(e) => setForm((prev) => ({ ...prev, password: e.target.value }))} placeholder="••••••••" />
-                  </label>
-                  <label>
-                    Phone number
-                    <input type="tel" value={form.phone} onChange={(e) => setForm((prev) => ({ ...prev, phone: e.target.value }))} placeholder="+123 456 7890" />
-                  </label>
-                  {role === 'owner' && (
-                    <label>
-                      Business address
-                      <input type="text" value={form.address} onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))} placeholder="123 Main St" />
-                    </label>
-                  )}
-                </div>
-                <div className="button-row">
-                  <button onClick={() => authSubmit('login')} className="primary">Login</button>
-                  <button onClick={() => authSubmit('register')} className="outline">Register</button>
-                </div>
-              </div>
+              <button className="primary full" onClick={() => authSubmit(authMode)}>{authMode === 'login' ? 'Login' : 'Register'}</button>
+              <button className="text-btn" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'No account? Sign up' : 'Have account? Login'}</button>
             </div>
           </section>
         )}
 
         {view === 'discover' && (
-          <section className="explore-section">
-            <div className="section-head">
-              <div>
-                <span className="eyebrow">Discover</span>
-                <h2>Parking spaces with real-time availability</h2>
-              </div>
-              <div className="search-bar">
-                <FaSearch />
-                <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search by city, mall, or street" />
-              </div>
+          <section className="discover-panel reveal">
+            <div className="section-head"><h2>Explore Spots</h2><input type="text" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} /></div>
+            <div className="grid-reveal" style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(300px, 1fr))', gap:'24px'}}>
+              {filteredParkings.map(p => (
+                <article key={p._id} className="listing-card">
+                   <img src={p.image || 'https://via.placeholder.com/300'} alt={p.name} />
+                   <div className="listing-body">
+                     <h3>{p.name}</h3>
+                     <div className="occupancy-info"><span>{p.availableSlots}/{p.totalSlots} available</span><div className="occupancy-bar"><div className="fill" style={{width:`${(p.totalSlots-p.availableSlots)/p.totalSlots*100}%`, background: p.availableSlots < 5 ? 'red':'green'}}></div></div></div>
+                     <div className="price-stack"><span>🛵 ₹{p.pricePerHour2W}/hr</span><span>🚗 ₹{p.pricePerHour4W}/hr</span></div>
+                     <div style={{display:'flex', gap:'8px', marginTop:'12px'}}>
+                       <button className="outline small" onClick={() => bookParking(p._id, '2W')}>Book 2W</button>
+                       <button className="primary small" onClick={() => bookParking(p._id, '4W')}>Book 4W</button>
+                     </div>
+                   </div>
+                </article>
+              ))}
             </div>
-            <div className="card-grid">
-              {filteredParkings.length === 0 ? (
-                <div className="empty-state">No parking spaces found.</div>
-              ) : (
-                filteredParkings.map((parking) => (
-                  <article className="listing-card" key={parking._id}>
-                    <img src={parking.image || getParkingImage(parking.type)} alt={parking.name} />
+          </section>
+        )}
+
+        {auth.token && view === (auth.role === 'owner' ? 'owner' : 'customer') && (
+           <section className="dashboard reveal">
+             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px' }}>
+               <h2>{auth.role === 'owner' ? 'My Slots' : 'My Bookings'}</h2>
+               {auth.role === 'owner' && <button className="primary" onClick={() => setView('add-parking')}><FaPlusCircle /> Add new slot</button>}
+             </div>
+             <div className="grid-reveal" style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(300px, 1fr))', gap:'24px'}}>
+               {(auth.role === 'owner' ? myParkings : bookings).map(item => (
+                 <article key={item._id} className="listing-card compact">
+                    <img src={auth.role === 'owner' ? item.image : (item.parking?.image)} alt={item.name} style={{height: '140px', objectFit: 'cover', width: '100%'}} />
                     <div className="listing-body">
-                      <div className="label-pill">{parking.type}</div>
-                      <h3>{parking.name}</h3>
-                      <p>{parking.address}</p>
-                      <div className="listing-meta">
-                        <span>{parking.availableSlots} / {parking.totalSlots} spots</span>
-                        <span>₹{parking.pricePerHour}/hr</span>
-                      </div>
-                      <button onClick={() => bookParking(parking._id)} className="primary small">Book now</button>
+                      <strong>{item.parking?.name || item.name}</strong>
+                      {auth.role === 'customer' && (
+                        <>
+                          <p>Status: {item.status}</p>
+                          <div className="action-stack">
+                            <button className="text-btn small" onClick={() => { setShowCheckout(false); setCurrentTicket(item); setShowTicket(true); }}>Ticket</button>
+                            {item.status === 'active' && <button className="primary small" onClick={() => openCheckout(item)}>Vacate</button>}
+                          </div>
+                        </>
+                      )}
                     </div>
-                  </article>
-                ))
-              )}
-            </div>
-          </section>
+                 </article>
+               ))}
+             </div>
+           </section>
         )}
 
-        {view === 'owner' && auth.role === 'owner' && (
-          <section className="owner-panel">
-            <div className="owner-grid">
-              <div className="card owner-card">
-                <div className="card-header">
-                  <div>
-                    <span className="eyebrow">Owner dashboard</span>
-                    <h2>Manage your parking listings</h2>
+        {view === 'add-parking' && auth.role === 'owner' && (
+          <section className="add-parking-panel reveal">
+            <div className="auth-card" style={{ maxWidth: '600px' }}>
+              <h2>Add new parking slot</h2>
+              <div className="form-grid" style={{ gridTemplateColumns: '1fr 1fr' }}>
+                <label style={{ gridColumn: 'span 2' }}>Slot Name<input type="text" placeholder="e.g. Nexus Mall Parking" value={form.name} onChange={e => setForm({...form, name: e.target.value})} /></label>
+                <label>City / Area<input type="text" placeholder="e.g. Bengaluru" value={form.location} onChange={e => setForm({...form, location: e.target.value})} /></label>
+                <label>Contact Email/Phone<input type="text" value={form.contact} onChange={e => setForm({...form, contact: e.target.value})} /></label>
+                <label style={{ gridColumn: 'span 2' }}>Full Address<input type="text" value={form.address} onChange={e => setForm({...form, address: e.target.value})} /></label>
+                <label>Total Capacity (Spots)<input type="number" value={form.totalSlots} onChange={e => setForm({...form, totalSlots: e.target.value})} /></label>
+                <label>Daily Pass Rate (₹)<input type="number" value={form.pricePerDay} onChange={e => setForm({...form, pricePerDay: e.target.value})} /></label>
+                <label>2W Rate (₹/hr)<input type="number" value={form.pricePerHour2W} onChange={e => setForm({...form, pricePerHour2W: e.target.value})} /></label>
+                <label>4W Rate (₹/hr)<input type="number" value={form.pricePerHour4W} onChange={e => setForm({...form, pricePerHour4W: e.target.value})} /></label>
+                
+                <label style={{ gridColumn: 'span 2' }}>
+                  Photo URL <small>(Please provide a high-quality parking image)</small>
+                  <input type="text" placeholder="https://example.com/parking-hq.jpg" value={form.image} onChange={e => setForm({...form, image: e.target.value})} />
+                </label>
+                {form.image && (
+                  <div style={{ gridColumn: 'span 2', borderRadius: '12px', overflow: 'hidden', height: '160px' }}>
+                    <img src={form.image} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
                   </div>
-                  <div className="owner-badge">{auth.name || 'Owner'}</div>
-                </div>
-                <div className="form-grid owner-form">
-                  <label>
-                    Parking name
-                    <input type="text" value={form.name} onChange={(e) => setForm((prev) => ({ ...prev, name: e.target.value }))} />
-                  </label>
-                  <label>
-                    Location
-                    <input type="text" value={form.location} onChange={(e) => setForm((prev) => ({ ...prev, location: e.target.value }))} />
-                  </label>
-                  <label>
-                    Address
-                    <input type="text" value={form.address} onChange={(e) => setForm((prev) => ({ ...prev, address: e.target.value }))} />
-                  </label>
-                  <label>
-                    Type
-                    <select value={form.type} onChange={(e) => setForm((prev) => ({ ...prev, type: e.target.value }))}>
-                      {types.map((option) => (
-                        <option value={option.id} key={option.id}>{option.label}</option>
-                      ))}
-                    </select>
-                  </label>
-                  <label>
-                    Slots
-                    <input type="number" min="1" value={form.totalSlots} onChange={(e) => setForm((prev) => ({ ...prev, totalSlots: e.target.value }))} />
-                  </label>
-                  <label>
-                    Hourly rate
-                    <input type="number" min="0" value={form.pricePerHour} onChange={(e) => setForm((prev) => ({ ...prev, pricePerHour: e.target.value }))} />
-                  </label>
-                  <label>
-                    Daily rate
-                    <input type="number" min="0" value={form.pricePerDay} onChange={(e) => setForm((prev) => ({ ...prev, pricePerDay: e.target.value }))} />
-                  </label>
-                  <label>
-                    Contact
-                    <input type="text" value={form.contact} onChange={(e) => setForm((prev) => ({ ...prev, contact: e.target.value }))} />
-                  </label>
-                </div>
-                <button className="primary" onClick={addParking}><FaPlusCircle /> Add parking</button>
+                )}
               </div>
-
-              <div className="card stats-card">
-                <div className="stats-list">
-                  <div>
-                    <span className="eyebrow">Active listings</span>
-                    <strong>{myParkings.length}</strong>
-                  </div>
-                  <div>
-                    <span className="eyebrow">Total slots</span>
-                    <strong>{myParkings.reduce((total, item) => total + item.totalSlots, 0)}</strong>
-                  </div>
-                  <div>
-                    <span className="eyebrow">Open bookings</span>
-                    <strong>{bookings.filter((b) => b.status === 'active').length}</strong>
-                  </div>
-                </div>
-              </div>
-            </div>
-
-            <div className="card grid-listings">
-              <h3>My parking spaces</h3>
-              <div className="grid-cards">
-                {myParkings.map((space) => (
-                  <article key={space._id} className="listing-card compact">
-                    <div>
-                      <strong>{space.name}</strong>
-                      <span>{space.location}</span>
-                    </div>
-                    <div className="listing-meta">
-                      <span>{space.availableSlots}/{space.totalSlots} free</span>
-                      <span>₹{space.pricePerHour}/hr</span>
-                    </div>
-                  </article>
-                ))}
-                {myParkings.length === 0 && <div className="empty-state">No parking listings yet.</div>}
-              </div>
-            </div>
-          </section>
-        )}
-
-        {view === 'owner' && auth.role !== 'owner' && (
-          <section className="center-panel">
-            <div className="card empty-card">
-              <h2>Owner access only</h2>
-              <p>Please login as an owner to access this dashboard.</p>
-              <button onClick={() => setView('auth')} className="primary">Login as owner</button>
-            </div>
-          </section>
-        )}
-
-        {view === 'customer' && auth.role === 'customer' && (
-          <section className="customer-summary">
-            <div className="stats-overview">
-              <div className="stat-card">
-                <span>Total spaces</span>
-                <strong>{parkings.length}</strong>
-              </div>
-              <div className="stat-card">
-                <span>My bookings</span>
-                <strong>{bookings.length}</strong>
-              </div>
-              <div className="stat-card">
-                <span>Open spots</span>
-                <strong>{parkings.reduce((sum, item) => sum + item.availableSlots, 0)}</strong>
-              </div>
-            </div>
-            <div className="card grid-listings">
-              <h3>My recent bookings</h3>
-              <div className="grid-cards">
-                {bookings.map((booking) => (
-                  <article key={booking._id} className="listing-card compact">
-                    <div>
-                      <strong>{booking.parking?.name || 'Parking'}</strong>
-                      <span>{booking.parking?.location}</span>
-                    </div>
-                    <div>
-                      <span>{booking.status}</span>
-                      <span>₹{booking.totalPrice}</span>
-                    </div>
-                  </article>
-                ))}
-                {bookings.length === 0 && <div className="empty-state">No bookings yet. Start by browsing spaces.</div>}
+              <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
+                <button className="primary full" onClick={createParking}>Publish Slot</button>
+                <button className="outline full" onClick={() => setView('owner')}>Cancel</button>
               </div>
             </div>
           </section>
         )}
       </main>
+      {renderFooter()}
     </div>
   );
 };
