@@ -45,33 +45,44 @@ router.get('/me', protect, async (req, res) => {
 });
 
 router.post('/:id/vacate', protect, async (req, res) => {
-  const booking = await Booking.findById(req.params.id).populate('parking');
-  if (!booking) return res.status(404).json({ message: 'Booking not found' });
-  
-  if (booking.status !== 'active') {
-    return res.status(400).json({ message: 'Booking is already closed' });
+  try {
+    const booking = await Booking.findById(req.params.id).populate('parking');
+    if (!booking) return res.status(404).json({ message: 'Booking not found' });
+    
+    if (booking.status !== 'active') {
+      return res.status(400).json({ message: 'Booking is already closed' });
+    }
+
+    if (!booking.parking) {
+      return res.status(400).json({ message: 'Parking slot no longer exists.' });
+    }
+
+    const { paymentMethod = 'cash' } = req.body;
+    const now = new Date();
+    const diffMs = now - new Date(booking.startAt);
+    const diffHours = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60))); // Minimum 1 hour charge
+    
+    const hourlyRate = booking.vehicleType === '2W' ? booking.parking.pricePerHour2W : booking.parking.pricePerHour4W;
+    const actualPrice = diffHours * hourlyRate;
+
+    booking.status = 'completed';
+    booking.endAt = now;
+    booking.actualPrice = actualPrice;
+    booking.paymentMethod = paymentMethod;
+    await booking.save();
+
+    // Release parking slot
+    const parking = await Parking.findById(booking.parking._id);
+    if (parking) {
+      parking.availableSlots = Math.min(parking.totalSlots, parking.availableSlots + 1);
+      await parking.save();
+    }
+
+    res.json({ booking, message: 'Vacated successfully' });
+  } catch (error) {
+    console.error('Error vacating booking:', error);
+    res.status(500).json({ message: 'Internal server error while vacating' });
   }
-
-  const { paymentMethod = 'cash' } = req.body;
-  const now = new Date();
-  const diffMs = now - new Date(booking.startAt);
-  const diffHours = Math.max(1, Math.ceil(diffMs / (1000 * 60 * 60))); // Minimum 1 hour charge
-  
-  const hourlyRate = booking.vehicleType === '2W' ? booking.parking.pricePerHour2W : booking.parking.pricePerHour4W;
-  const actualPrice = diffHours * hourlyRate;
-
-  booking.status = 'completed';
-  booking.endAt = now;
-  booking.actualPrice = actualPrice;
-  booking.paymentMethod = paymentMethod;
-  await booking.save();
-
-  // Release parking slot
-  const parking = await Parking.findById(booking.parking._id);
-  parking.availableSlots = Math.min(parking.totalSlots, parking.availableSlots + 1);
-  await parking.save();
-
-  res.json({ booking, message: 'Vacated successfully' });
 });
 
 export default router;

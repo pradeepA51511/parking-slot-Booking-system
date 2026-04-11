@@ -62,7 +62,7 @@ const App = () => {
 
   const loadBookings = async () => {
     try {
-      const data = await fetchJson('/booking/my-bookings', { headers: { Authorization: `Bearer ${auth.token}` } });
+      const data = await fetchJson('/booking/me', { headers: { Authorization: `Bearer ${auth.token}` } });
       setBookings(data);
     } catch (error) {
       console.error(error);
@@ -347,6 +347,15 @@ const App = () => {
               </div>
               <div className="hero-preview"><div className="preview-card"><h2>Efficient. Secure. Verified.</h2></div></div>
             </section>
+            
+            <div className="city-ticker">
+              <div className="ticker-content">
+                {['HYDERABAD', 'CHENNAI', 'PUNE', 'KOLKATA', 'JAIPUR', 'LUCKNOW', 'AHMEDABAD', 'CHANDIGARH', 'SURAT', 'KOCHI', 'INDORE', 'NEW DELHI', 'HYDERABAD', 'CHENNAI', 'PUNE', 'KOLKATA', 'JAIPUR', 'LUCKNOW'].map((city, i) => (
+                  <span key={i}>• {city}</span>
+                ))}
+              </div>
+            </div>
+
             <section className="how-it-works reveal">
               <h2 className="section-title">How It Works</h2>
               <div className="steps-grid">
@@ -372,7 +381,17 @@ const App = () => {
                 {authMode === 'register' && <label>Name<input type="text" value={form.name} onChange={e => setForm({...form, name: e.target.value})} /></label>}
                 <label>Email<input type="email" value={form.email} onChange={e => setForm({...form, email: e.target.value})} /></label>
                 <label>Password<input type="password" value={form.password} onChange={e => setForm({...form, password: e.target.value})} /></label>
-                {authMode === 'register' && <label>Phone<input type="text" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} /></label>}
+                {authMode === 'register' && (
+                  <>
+                    <label>Phone<input type="text" value={form.phone} onChange={e => setForm({...form, phone: e.target.value})} /></label>
+                    {role === 'customer' && (
+                      <>
+                        <label>Vehicle Type<select value={form.vehicleType} onChange={e => setForm({...form, vehicleType: e.target.value})}><option value="4W">4 Wheeler (Car)</option><option value="2W">2 Wheeler (Bike)</option></select></label>
+                        <label>Vehicle Number<input type="text" value={form.vehicleNumber} placeholder="MH 01 AB 1234" onChange={e => setForm({...form, vehicleNumber: e.target.value.toUpperCase()})} /></label>
+                      </>
+                    )}
+                  </>
+                )}
               </div>
               <button className="primary full" onClick={() => authSubmit(authMode)}>{authMode === 'login' ? 'Login' : 'Register'}</button>
               <button className="text-btn" onClick={() => setAuthMode(authMode === 'login' ? 'register' : 'login')}>{authMode === 'login' ? 'No account? Sign up' : 'Have account? Login'}</button>
@@ -409,7 +428,7 @@ const App = () => {
                {auth.role === 'owner' && <button className="primary" onClick={() => setView('add-parking')}><FaPlusCircle /> Add new slot</button>}
              </div>
              <div className="grid-reveal" style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(300px, 1fr))', gap:'24px'}}>
-               {(auth.role === 'owner' ? myParkings : bookings).map(item => (
+               {(auth.role === 'owner' ? myParkings : bookings.filter(b => b.status === 'active')).map(item => (
                  <article key={item._id} className="listing-card compact">
                     <img src={auth.role === 'owner' ? item.image : (item.parking?.image)} alt={item.name} style={{height: '140px', objectFit: 'cover', width: '100%'}} />
                     <div className="listing-body">

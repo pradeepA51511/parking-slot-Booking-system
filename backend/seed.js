@@ -60,7 +60,7 @@ const seedData = async () => {
         pricePerHour4W: 40,
         pricePerDay: 250,
         contact: '+91 22 6180 1100',
-        image: '/images/mall.png'
+        image: 'https://images.unsplash.com/photo-1573348722427-f1d6819fdf98?auto=format&fit=crop&w=800'
       },
       {
         owner: owner._id,
@@ -74,7 +74,7 @@ const seedData = async () => {
         pricePerHour4W: 60,
         pricePerDay: 400,
         contact: '+91 80 2271 1481',
-        image: '/images/office.png'
+        image: 'https://images.unsplash.com/photo-1506521781263-d8422e82f27a?auto=format&fit=crop&w=800'
       },
       {
         owner: owner._id,
@@ -88,7 +88,7 @@ const seedData = async () => {
         pricePerHour4W: 50,
         pricePerDay: 350,
         contact: '+91 11 4211 4200',
-        image: '/images/garage.png'
+        image: 'https://tse3.mm.bing.net/th/id/OIP.7kP3kSYzgwUQpI2YUBBRJAHaEJ?rs=1&pid=ImgDetMain&o=7&rm=3'
       },
       {
         owner: owner._id,
@@ -102,7 +102,7 @@ const seedData = async () => {
         pricePerHour4W: 80,
         pricePerDay: 500,
         contact: '+91 124 433 3666',
-        image: '/images/street.png'
+        image: 'https://th.bing.com/th/id/OIP.Jm4uWNbN7C4NjlJGExtXGQHaFj?o=7rm=3&rs=1&pid=ImgDetMain&o=7&rm=3'
       }
     ];
 
