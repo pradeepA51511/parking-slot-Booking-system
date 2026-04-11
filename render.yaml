@@ -2,7 +2,7 @@ services:
   - type: web
     name: parking-slot-system
     env: node
-    branch: master
+    branch: main
     buildCommand: cd frontend && npm install && npm run build && cd ../backend && npm install
     startCommand: cd backend && npm start
     envVars:
