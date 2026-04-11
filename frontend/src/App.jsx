@@ -1,8 +1,31 @@
 import { useEffect, useMemo, useState } from 'react';
-import { FaParking, FaSearch, FaUserCog, FaHome, FaTicketAlt, FaPlusCircle, FaQrcode, FaTimes, FaCheckCircle, FaShieldAlt, FaBolt, FaMapMarkedAlt, FaMapMarkerAlt, FaClock, FaIdCard, FaWallet } from 'react-icons/fa';
+import { FaParking, FaSearch, FaUserCog, FaHome, FaTicketAlt, FaPlusCircle, FaQrcode, FaTimes, FaCheckCircle, FaShieldAlt, FaBolt, FaMapMarkedAlt, FaMapMarkerAlt, FaClock, FaIdCard, FaWallet, FaImage, FaLink } from 'react-icons/fa';
 import { QRCodeCanvas } from 'qrcode.react';
 
 const API_BASE = import.meta.env.VITE_API_BASE || '/api';
+
+// Fallback gradient images for parking cards
+const FALLBACK_GRADIENTS = [
+  'linear-gradient(135deg, #1e3a5f 0%, #2563eb 100%)',
+  'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+  'linear-gradient(135deg, #0f172a 0%, #1e40af 100%)',
+  'linear-gradient(135deg, #064e3b 0%, #059669 100%)',
+  'linear-gradient(135deg, #312e81 0%, #4f46e5 100%)',
+];
+
+const ParkingImage = ({ src, name, index = 0, style = {} }) => {
+  const [broken, setBroken] = useState(false);
+  const gradient = FALLBACK_GRADIENTS[index % FALLBACK_GRADIENTS.length];
+  if (!src || broken) {
+    return (
+      <div style={{ background: gradient, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', color: 'white', gap: '10px', ...style }}>
+        <FaParking style={{ fontSize: '2.5rem', opacity: 0.7 }} />
+        <span style={{ fontSize: '0.85rem', fontWeight: 600, opacity: 0.8, textAlign: 'center', padding: '0 12px' }}>{name}</span>
+      </div>
+    );
+  }
+  return <img src={src} alt={name} onError={() => setBroken(true)} style={{ width: '100%', objectFit: 'cover', ...style }} />;
+};
 
 const fetchJson = async (endpoint, options = {}) => {
   const res = await fetch(`${API_BASE}${endpoint}`, options);
@@ -403,9 +426,9 @@ const App = () => {
           <section className="discover-panel reveal">
             <div className="section-head"><h2>Explore Spots</h2><input type="text" placeholder="Search..." value={search} onChange={e => setSearch(e.target.value)} /></div>
             <div className="grid-reveal" style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(300px, 1fr))', gap:'24px'}}>
-              {filteredParkings.map(p => (
+              {filteredParkings.map((p, i) => (
                 <article key={p._id} className="listing-card">
-                   <img src={p.image || 'https://via.placeholder.com/300'} alt={p.name} />
+                   <ParkingImage src={p.image} name={p.name} index={i} style={{ aspectRatio: '16/10' }} />
                    <div className="listing-body">
                      <h3>{p.name}</h3>
                      <div className="occupancy-info"><span>{p.availableSlots}/{p.totalSlots} available</span><div className="occupancy-bar"><div className="fill" style={{width:`${(p.totalSlots-p.availableSlots)/p.totalSlots*100}%`, background: p.availableSlots < 5 ? 'red':'green'}}></div></div></div>
@@ -430,7 +453,7 @@ const App = () => {
              <div className="grid-reveal" style={{display:'grid', gridTemplateColumns:'repeat(auto-fill, minmax(300px, 1fr))', gap:'24px'}}>
                {(auth.role === 'owner' ? myParkings : bookings.filter(b => b.status === 'active')).map(item => (
                  <article key={item._id} className="listing-card compact">
-                    <img src={auth.role === 'owner' ? item.image : (item.parking?.image)} alt={item.name} style={{height: '140px', objectFit: 'cover', width: '100%'}} />
+                     <ParkingImage src={auth.role === 'owner' ? item.image : (item.parking?.image)} name={item.parking?.name || item.name} index={0} style={{height: '140px', width: '100%'}} />
                     <div className="listing-body">
                       <strong>{item.parking?.name || item.name}</strong>
                       {auth.role === 'customer' && (
@@ -462,16 +485,33 @@ const App = () => {
                 <label>Daily Pass Rate (₹)<input type="number" value={form.pricePerDay} onChange={e => setForm({...form, pricePerDay: e.target.value})} /></label>
                 <label>2W Rate (₹/hr)<input type="number" value={form.pricePerHour2W} onChange={e => setForm({...form, pricePerHour2W: e.target.value})} /></label>
                 <label>4W Rate (₹/hr)<input type="number" value={form.pricePerHour4W} onChange={e => setForm({...form, pricePerHour4W: e.target.value})} /></label>
-                
-                <label style={{ gridColumn: 'span 2' }}>
-                  Photo URL <small>(Please provide a high-quality parking image)</small>
-                  <input type="text" placeholder="https://example.com/parking-hq.jpg" value={form.image} onChange={e => setForm({...form, image: e.target.value})} />
-                </label>
-                {form.image && (
-                  <div style={{ gridColumn: 'span 2', borderRadius: '12px', overflow: 'hidden', height: '160px' }}>
-                    <img src={form.image} alt="Preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+
+                <div style={{ gridColumn: 'span 2' }}>
+                  <label style={{ marginBottom: '8px', display: 'block' }}>Parking Photo</label>
+                  <div className="image-url-input-box">
+                    <div className="image-url-input-inner">
+                      <FaLink className="image-url-icon" />
+                      <input
+                        type="text"
+                        className="image-url-field"
+                        placeholder="Paste image URL here..."
+                        value={form.image}
+                        onChange={e => setForm({...form, image: e.target.value})}
+                      />
+                      {form.image && <button type="button" className="image-url-clear" onClick={() => setForm({...form, image: ''})}>✕</button>}
+                    </div>
+                    <p className="image-url-tip">💡 Tip: Search your parking on <a href="https://unsplash.com" target="_blank" rel="noreferrer">Unsplash.com</a>, right-click an image → "Copy image address" and paste it above.</p>
                   </div>
-                )}
+                  {form.image && (
+                    <div className="image-preview-box">
+                      <img src={form.image} alt="Preview" onError={e => { e.target.style.display='none'; e.target.nextSibling.style.display='flex'; }} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                      <div style={{ display: 'none', background: 'linear-gradient(135deg,#1e3a5f,#2563eb)', height: '100%', alignItems: 'center', justifyContent: 'center', flexDirection: 'column', color: 'white', gap: '8px' }}>
+                        <FaImage style={{ fontSize: '2rem', opacity: 0.7 }} />
+                        <span style={{ fontSize: '0.8rem', opacity: 0.8 }}>Image failed to load — try a different URL</span>
+                      </div>
+                    </div>
+                  )}
+                </div>
               </div>
               <div style={{ display: 'flex', gap: '12px', marginTop: '24px' }}>
                 <button className="primary full" onClick={createParking}>Publish Slot</button>
