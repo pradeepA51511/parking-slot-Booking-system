@@ -1,9 +1,11 @@
 import jwt from 'jsonwebtoken';
+import { jwtSecret } from './jwtSecret.js';
 
 const generateToken = (id, role) => {
-  return jwt.sign({ id, role }, process.env.JWT_SECRET || 'parking_secret_key', {
+  return jwt.sign({ id, role }, jwtSecret(), {
     expiresIn: '30d'
   });
 };
 
 export default generateToken;
+
