@@ -4,11 +4,13 @@ import cors from 'cors';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import connectDB from './config/db.js';
+import { jwtSecret } from './utils/jwtSecret.js';
 import authRoutes from './routes/auth.js';
 import parkingRoutes from './routes/parking.js';
 import bookingRoutes from './routes/booking.js';
 
 dotenv.config();
+jwtSecret();
 const app = express();
 const PORT = process.env.PORT || 4000;
 const __filename = fileURLToPath(import.meta.url);
@@ -38,3 +40,4 @@ app.use((err, req, res, next) => {
 app.listen(PORT, () => {
   console.log(`Parking API running on port ${PORT}`);
 });
+
